@@ -1,0 +1,12 @@
+{
+  "name": "expendedora-mock-backend",
+  "private": true,
+  "description": "Backend simulado y validador del contrato ESP32 <-> backend",
+  "scripts": {
+    "start": "node server.js",
+    "validar": "node validar.js"
+  },
+  "dependencies": {
+    "express": "^4.21.0"
+  }
+}
