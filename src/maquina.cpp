@@ -3,6 +3,7 @@
 #include <ArduinoJson.h>
 #include <cstdio>
 #include <utility>
+#include <cstdlib>
 #include "config.h"
 #include "hal.h"
 #include "pantalla.h"
@@ -58,6 +59,7 @@ static bool cargarConfig() {
 }
 
 static void irAEspera() {
+  hal_nvs_guardar("encurso", "");  // la venta terminó, sea como sea
   hal_led(false);
   cargarConfig();  // refresca existencias; si falla se quedan las anteriores
   pantalla_espera(carriles, numCarriles, hal_red_lista());
@@ -87,6 +89,7 @@ static void pedirCobro(int carril) {
   urlPuntos.clear();
   reconectando = false;
   ultimoPollMs = ultimoSegundo = hal_ms();
+  hal_nvs_guardar("encurso", ventaId + "|" + std::to_string(carril));  // por si se reinicia antes de terminar
   printf("[api] venta %s, %u caracteres de QR\n", ventaId.c_str(), (unsigned)qr.size());
   pantalla_cobro(qr, monto, (expiraMs - hal_ms()) / 1000, false);
   cambiar(ESPERANDO_PAGO);
@@ -113,7 +116,7 @@ static float medirPiso() {
 
 static void empezarEntrega() {
   // Se guarda ANTES de mover el motor: si se reinicia a medio entregar, no se repite
-  hal_guardar_ultima_entregada(ventaId);
+  hal_nvs_guardar("ultima", ventaId);
   pisoCm = medirPiso();
   productoVisto = false;
   printf("[maquina] piso de la bandeja a %.1f cm\n", pisoCm);
@@ -153,7 +156,7 @@ static void cicloEsperandoPago() {
   std::string e = doc["estado"] | "";
   if (e == "pagada") {
     urlPuntos = doc["urlPuntos"] | "";
-    if (ventaId == hal_leer_ultima_entregada()) {
+    if (ventaId == hal_nvs_leer("ultima")) {
       printf("[maquina] venta %s ya entregada antes, no se repite\n", ventaId.c_str());
       return mensaje("Venta ya entregada", "", TFT_DARKGREY);
     }
@@ -191,6 +194,41 @@ static void cicloDispensando() {
   }
 }
 
+// Al arrancar: si quedó una venta sin terminar (reinicio a media venta), resolverla antes de vender.
+// Devuelve true si ya se puede pasar a ESPERA; false si sigue pendiente (sin red) o si empezó a entregar.
+static bool recuperarVenta() {
+  std::string guardada = hal_nvs_leer("encurso");
+  size_t sep = guardada.find('|');
+  if (sep == std::string::npos) return true;
+  ventaId = guardada.substr(0, sep);
+  carrilVenta = std::atoi(guardada.c_str() + sep + 1);
+  printf("[maquina] se reinicio a media venta %s (carril %d)\n", ventaId.c_str(), carrilVenta);
+
+  std::string resp;
+  int codigo = hal_http("GET", "/ventas/" + ventaId, "", resp);
+  JsonDocument doc;
+  if (codigo == 404) { hal_nvs_guardar("encurso", ""); return true; }
+  if (codigo != 200 || deserializeJson(doc, resp)) return false;  // sin respuesta: se reintenta en 3 s
+  std::string e = doc["estado"] | "";
+
+  if (e == "pendiente") {
+    // El QR ya no está en pantalla: se cancela. Si el backend dice que ya se pagó, se entrega.
+    codigo = hal_http("POST", "/ventas/" + ventaId + "/cancelar", "", resp);
+    if (codigo == 409) e = "pagada";
+    else if (codigo != 200) return false;
+  }
+  if (e == "pagada" && ventaId != hal_nvs_leer("ultima")) {
+    urlPuntos = "";
+    printf("[maquina] estaba pagada y no se entrego: se entrega ahora\n");
+    empezarEntrega();
+    return false;
+  }
+  // Se reinició en plena entrega: no se repite (podría duplicar el producto), pero se avisa para que revisen
+  if (e == "pagada") reportarEntrega("fallo");
+  hal_nvs_guardar("encurso", "");
+  return true;
+}
+
 bool maquina_vender(int carril) {
   if (estado != ESPERA) return false;
   tecleado.clear();
@@ -209,7 +247,7 @@ void maquina_ciclo() {
       // Reintenta cada 3 s hasta tener red y config
       if (enEstado >= 3000 || entradaMs == 0) {
         entradaMs = hal_ms();
-        if (hal_red_lista() && cargarConfig()) { pantalla_espera(carriles, numCarriles, true); cambiar(ESPERA); }
+        if (hal_red_lista() && cargarConfig() && recuperarVenta()) { pantalla_espera(carriles, numCarriles, true); cambiar(ESPERA); }
       }
       break;
     case ESPERA: {

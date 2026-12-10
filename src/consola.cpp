@@ -21,7 +21,9 @@ static void ayuda() {
       "  i2c             busca dispositivos I2C (el PCF8574 suele estar en 0x20 o 0x38)\n"
       "  qr <texto>      dibuja un QR con ese texto\n"
       "  wifi            IP e intensidad de la señal\n"
-      "  venta <carril>  inicia una venta como si se tecleara el código + #");
+      "  venta <carril>  inicia una venta como si se tecleara el código + #\n"
+      "  tecla <c>       simula presionar una tecla (0-9 * # A-D)\n"
+      "  mem             memoria libre (para detectar fugas)");
 }
 
 static void probarMotor(int carril) {
@@ -89,6 +91,10 @@ static void ejecutar(String cmd) {
     else Serial.println("Sin WiFi. Revisa WIFI_SSID/WIFI_PASS en secrets.h y que la red sea de 2.4 GHz");
   } else if (nombre == "venta") {
     if (!maquina_vender(arg.toInt())) Serial.println("La máquina no está en espera");
+  } else if (nombre == "tecla" && arg.length() == 1) {
+    hal_inyectar_tecla(arg[0]);
+  } else if (nombre == "mem") {
+    Serial.printf("Heap libre: %lu bytes, minimo historico: %lu bytes\n", (unsigned long)ESP.getFreeHeap(), (unsigned long)ESP.getMinFreeHeap());
   } else if (!nombre.isEmpty()) ayuda();
 }
 

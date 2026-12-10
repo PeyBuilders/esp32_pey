@@ -8,7 +8,7 @@ const PUERTO = Number(process.env.PUERTO || 3000);
 const MAQUINA_ID = process.env.MAQUINA_ID || 'maq-01';
 const MAQUINA_CLAVE = process.env.MAQUINA_CLAVE || 'clave-de-prueba';
 const AUTO_PAGO_SEG = Number(process.env.AUTO_PAGO_SEG || 0);
-const EXPIRA_SEG = 120;
+const EXPIRA_SEG = Number(process.env.EXPIRA_SEG || 120);
 
 const carriles = [
   { carril: 1, nombre: 'Chocolate', precio: 15.0, existencias: 8 },

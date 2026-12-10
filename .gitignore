@@ -3,4 +3,4 @@
 include/secrets.h
 mock-backend/node_modules/
 CLAUDE.md
-.simulador_nvs
+.simulador_nvs*

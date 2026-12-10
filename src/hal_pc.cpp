@@ -51,7 +51,11 @@ void hal_ciclo() {
 
 uint32_t hal_ms() { return lgfx::millis(); }
 
+static char teclaInyectada = 0;
+void hal_inyectar_tecla(char t) { teclaInyectada = t; }
+
 char hal_tecla() {
+  if (teclaInyectada) { char t = teclaInyectada; teclaInyectada = 0; return t; }
   static bool antes[N_MAPA];
   char nueva = 0;
   for (int i = 0; i < N_MAPA; i++) {
@@ -102,14 +106,16 @@ int hal_http(const char* metodo, const std::string& ruta, const std::string& cue
   return (int)codigo;
 }
 
-static const char* ARCHIVO_NVS = ".simulador_nvs";
-std::string hal_leer_ultima_entregada() {
-  std::ifstream f(ARCHIVO_NVS);
+// Un archivo .simulador_nvs_<clave> por clave
+std::string hal_nvs_leer(const char* clave) {
+  std::ifstream f(std::string(".simulador_nvs_") + clave);
   std::string s;
   std::getline(f, s);
   return s;
 }
-void hal_guardar_ultima_entregada(const std::string& ventaId) { std::ofstream(ARCHIVO_NVS) << ventaId; }
+void hal_nvs_guardar(const char* clave, const std::string& valor) {
+  std::ofstream(std::string(".simulador_nvs_") + clave) << valor;
+}
 
 // Punto de entrada en la PC: LovyanGFX abre la ventana SDL y corre setup()/loop() en un hilo
 void setup();

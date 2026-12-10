@@ -61,7 +61,11 @@ static char leerTeclado() {
   return 0;
 }
 
+static char teclaInyectada = 0;
+void hal_inyectar_tecla(char t) { teclaInyectada = t; }
+
 char hal_tecla() {
+  if (teclaInyectada) { char t = teclaInyectada; teclaInyectada = 0; return t; }
   static uint32_t ultimaLectura = 0;
   static char anterior = 0, estable = 0;
   if (millis() - ultimaLectura < 25) return 0;  // escanea cada 25 ms: sirve de antirrebote
@@ -100,11 +104,18 @@ bool hal_red_lista() { return WiFi.status() == WL_CONNECTED; }
 int hal_http(const char* metodo, const std::string& ruta, const std::string& cuerpo, std::string& respuesta) {
   if (!hal_red_lista()) return -1;
   String url = String(BACKEND_URL) + "/api/maquinas/" + MAQUINA_ID + ruta.c_str();
+  // Los clientes viven toda la ejecución. Si fueran locales declarados después de HTTPClient,
+  // se destruirían antes que él y lwip liberaría memoria ya liberada (crash "pbuf_free").
+  static WiFiClient plano;
+  static WiFiClientSecure seguro;
+  static bool seguroListo = false;
+  if (!seguroListo) {
+    // TODO: en la versión final cargar el certificado raíz del proveedor con seguro.setCACert(...)
+    seguro.setInsecure();
+    seguroListo = true;
+  }
   HTTPClient http;
-  WiFiClient plano;
-  WiFiClientSecure seguro;
-  // TODO: en la versión final cargar el certificado raíz del proveedor con seguro.setCACert(...)
-  seguro.setInsecure();
+  http.setReuse(false);  // una conexión por petición: nada queda abierto entre llamadas
   bool ok = url.startsWith("https") ? http.begin(seguro, url) : http.begin(plano, url);
   if (!ok) return -1;
   http.setTimeout(TIMEOUT_HTTP_MS);
@@ -116,6 +127,6 @@ int hal_http(const char* metodo, const std::string& ruta, const std::string& cue
   return codigo > 0 ? codigo : -1;
 }
 
-std::string hal_leer_ultima_entregada() { return prefs.getString("ultima", "").c_str(); }
-void hal_guardar_ultima_entregada(const std::string& ventaId) { prefs.putString("ultima", ventaId.c_str()); }
+std::string hal_nvs_leer(const char* clave) { return prefs.getString(clave, "").c_str(); }
+void hal_nvs_guardar(const char* clave, const std::string& valor) { prefs.putString(clave, valor.c_str()); }
 #endif

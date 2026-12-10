@@ -18,6 +18,8 @@ bool hal_red_lista();
 // Devuelve el código HTTP, o -1 si falló la red. `ruta` es relativa a /api/maquinas/{id}
 int hal_http(const char* metodo, const std::string& ruta, const std::string& cuerpo, std::string& respuesta);
 
-// Memoria que sobrevive reinicios (NVS en el ESP32, archivo en la PC)
-std::string hal_leer_ultima_entregada();
-void hal_guardar_ultima_entregada(const std::string& ventaId);
+// Memoria que sobrevive reinicios (NVS en el ESP32, archivos en la PC). Claves de hasta 15 caracteres.
+std::string hal_nvs_leer(const char* clave);
+void hal_nvs_guardar(const char* clave, const std::string& valor);
+
+void hal_inyectar_tecla(char t);  // la siguiente hal_tecla() devuelve t (pruebas sin teclado)
