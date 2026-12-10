@@ -13,6 +13,8 @@ const EXPIRA_SEG = 120;
 const carriles = [
   { carril: 1, nombre: 'Chocolate', precio: 15.0, existencias: 8 },
   { carril: 2, nombre: 'Papas', precio: 18.0, existencias: 5 },
+  { carril: 3, nombre: 'Galletas', precio: 12.0, existencias: 6 },
+  { carril: 4, nombre: 'Refresco', precio: 20.0, existencias: 0 }, // agotado, para probar ese caso
 ];
 const ventas = new Map(); // ventaId -> { carril, monto, estado, expira, resultado }
 
