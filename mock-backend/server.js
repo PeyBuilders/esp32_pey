@@ -8,11 +8,13 @@ const PUERTO = Number(process.env.PUERTO || 3000);
 const MAQUINA_ID = process.env.MAQUINA_ID || 'maq-01';
 const MAQUINA_CLAVE = process.env.MAQUINA_CLAVE || 'clave-de-prueba';
 const AUTO_PAGO_SEG = Number(process.env.AUTO_PAGO_SEG || 0);
-const EXPIRA_SEG = 120;
+const EXPIRA_SEG = Number(process.env.EXPIRA_SEG || 120);
 
 const carriles = [
   { carril: 1, nombre: 'Chocolate', precio: 15.0, existencias: 8 },
   { carril: 2, nombre: 'Papas', precio: 18.0, existencias: 5 },
+  { carril: 3, nombre: 'Galletas', precio: 12.0, existencias: 6 },
+  { carril: 4, nombre: 'Refresco', precio: 20.0, existencias: 0 }, // agotado, para probar ese caso
 ];
 const ventas = new Map(); // ventaId -> { carril, monto, estado, expira, resultado }
 

@@ -100,10 +100,10 @@ Petición:
 
 ### 5. `POST /api/maquinas/{id}/ventas/{ventaId}/cancelar`
 
-El cliente canceló antes de pagar (mantuvo el botón 3 s). Respuesta `200`: `{ "ok": true }`.
+El cliente canceló antes de pagar (presionó `*`). Respuesta `200`: `{ "ok": true }`.
 
 - Cancelar una venta `pendiente` la deja `cancelada`. Si ya estaba `cancelada` o `vencida`, responde `200 { "ok": true }` sin cambiar nada.
-- **Si ya está `pagada`, responde `409 { "error": "ya_pagada" }`.** Pasa cuando el cliente paga justo mientras mantiene el botón: el ESP32 entonces entrega el producto en vez de cancelar. Nunca convertir una venta pagada en cancelada.
+- **Si ya está `pagada`, responde `409 { "error": "ya_pagada" }`.** Pasa cuando el cliente paga justo al presionar `*`: el ESP32 entonces entrega el producto en vez de cancelar. Nunca convertir una venta pagada en cancelada.
 
 ## Notas para el backend
 
